@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F4F4F5"/>
+  <rect x="150" y="92" width="100" height="76" rx="10" stroke="#A1A1AA" stroke-width="4"/>
+  <circle cx="200" cy="130" r="18" stroke="#A1A1AA" stroke-width="4"/>
+  <path d="M174 92l8-12h36l8 12" stroke="#A1A1AA" stroke-width="4" stroke-linejoin="round"/>
+  <text x="200" y="204" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" fill="#71717A">Photo Coming Soon</text>
+  <text x="200" y="226" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#A1A1AA">Exact model photo not yet uploaded</text>
+</svg>
+

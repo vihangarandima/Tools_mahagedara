@@ -1,6 +1,5 @@
 import { Product } from '../types';
 import { PRODUCT_IMAGES } from '../data/productImages';
-import { getNearMatchImage } from '../data/nearMatchImages';
 
 export const SAMPLE_TOOL_IMAGES = {
   powerTools: '/images/tool_6.webp',
@@ -120,8 +119,8 @@ export function mapErpItemToProduct(
   const inStock = stockQuantity > 0;
   const unit = item.unitOfMeasure || item.unitOfMesher || 'Nos';
 
-  // Check if admin has set a custom image for this SKU/ID
-  const image = customImages[sku] || customImages[sku.toUpperCase()] || PRODUCT_IMAGES[sku] || getNearMatchImage(name) || getSampleImageForProduct(name, category);
+  // Check if admin has set a custom image or verified exact-SKU photo; otherwise show neutral placeholder
+  const image = customImages[sku] || customImages[sku.toUpperCase()] || PRODUCT_IMAGES[sku] || '/images/no-photo.svg';
 
   return {
     id: `erp-${sku}`,
