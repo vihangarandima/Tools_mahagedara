@@ -202,7 +202,13 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
         if (sortBy === 'POPULAR') return b.rating - a.rating;
         if (sortBy === 'DISCOUNT') return (b.discountPercentage || 0) - (a.discountPercentage || 0);
         if (sortBy === 'NAME') return a.name.localeCompare(b.name);
-        return 0; // DEFAULT
+        // DEFAULT: show in-stock products with real photos first
+        const aStock = a.inStock ? 1 : 0;
+        const bStock = b.inStock ? 1 : 0;
+        if (aStock !== bStock) return bStock - aStock;
+        const aPhoto = a.image && !a.image.endsWith('/no-photo.svg') ? 1 : 0;
+        const bPhoto = b.image && !b.image.endsWith('/no-photo.svg') ? 1 : 0;
+        return bPhoto - aPhoto;
       });
   }, [
     products,
