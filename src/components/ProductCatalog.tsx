@@ -206,8 +206,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
         const aStock = a.inStock ? 1 : 0;
         const bStock = b.inStock ? 1 : 0;
         if (aStock !== bStock) return bStock - aStock;
-        const aPhoto = a.image && !a.image.endsWith('/no-photo.svg') ? 1 : 0;
-        const bPhoto = b.image && !b.image.endsWith('/no-photo.svg') ? 1 : 0;
+        const aPhoto = a.image && !a.image.includes('/no-photo') ? 1 : 0;
+        const bPhoto = b.image && !b.image.includes('/no-photo') ? 1 : 0;
         return bPhoto - aPhoto;
       });
   }, [

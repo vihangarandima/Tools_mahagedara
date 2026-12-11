@@ -93,6 +93,21 @@ export function stockWarrantyLabel(inStock: boolean): string {
   return inStock ? 'Physical Showroom Stock' : 'Order Upon Request';
 }
 
+/**
+ * Returns true if the item has a recognizable brand or model code that we
+ * searched for (so it gets the distinct "Exact Photo Not Found" placeholder
+ * instead of the generic "Photo Coming Soon" placeholder).
+ */
+function isSearchableModelItem(sku: string, name: string): boolean {
+  const upper = `${sku} ${name}`.toUpperCase();
+  if (/SPARE PART|ROTOR|STATOR|ARMATURE|CARBON BRUSH/.test(upper)) return false;
+  if (/\b(BOSCH|MAKITA|DEWALT|DONGCHENG|DONG CHENG|TOPTUL|STANLEY|RONIX|INGCO|COOFIX|TOTAL|HUGO|MEN|RIDER|HASKY)\b/.test(upper)) {
+    return true;
+  }
+  // Alphanumeric model code like DZE02-110, BAEA2432, CRHLI202689, HTS371
+  return /^[A-Z]{1,6}\d{2,}[A-Z0-9-]*$/i.test(sku.trim());
+}
+
 export function mapErpItemToProduct(
   item: any,
   customImages: Record<string, string> = {},
@@ -119,8 +134,11 @@ export function mapErpItemToProduct(
   const inStock = stockQuantity > 0;
   const unit = item.unitOfMeasure || item.unitOfMesher || 'Nos';
 
-  // Check if admin has set a custom image or verified exact-SKU photo; otherwise show neutral placeholder
-  const image = customImages[sku] || customImages[sku.toUpperCase()] || PRODUCT_IMAGES[sku] || '/images/no-photo.svg';
+  // Check if admin has set a custom image or verified exact-SKU photo; otherwise show distinct placeholder
+  const fallbackPlaceholder = isSearchableModelItem(sku, name)
+    ? '/images/no-photo-unfound.svg'
+    : '/images/no-photo.svg';
+  const image = customImages[sku] || customImages[sku.toUpperCase()] || PRODUCT_IMAGES[sku] || fallbackPlaceholder;
 
   return {
     id: `erp-${sku}`,

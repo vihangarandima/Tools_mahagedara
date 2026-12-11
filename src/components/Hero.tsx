@@ -97,52 +97,31 @@ export const Hero: React.FC<HeroProps> = ({ onExploreCatalog }) => {
 
           {/* Right: current offer banner (set in src/data/offer.ts) */}
           <div className="hidden md:block lg:col-span-5">
-            <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 sm:p-6 text-white">
-              {CURRENT_OFFER.image ? (
-                <a
-                  href={offerHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={CURRENT_OFFER.title || 'View current offer'}
-                  className="block relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-zinc-950 group"
-                >
-                  <img
-                    fetchPriority="high"
-                    decoding="async"
-                    src={CURRENT_OFFER.image}
-                    alt={CURRENT_OFFER.title || 'Current offer'}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-                  />
-                </a>
-              ) : (
+            {CURRENT_OFFER.image ? (
+              <a
+                href={offerHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={CURRENT_OFFER.title || 'View current offer'}
+                className="block relative aspect-[4/3] w-full rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-2xl shadow-black/60 group"
+              >
+                <img
+                  fetchPriority="high"
+                  decoding="async"
+                  src={CURRENT_OFFER.image}
+                  alt={CURRENT_OFFER.title || 'Current offer'}
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                />
+              </a>
+            ) : (
+              <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 sm:p-6 text-white">
                 <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-zinc-950 border-2 border-dashed border-zinc-700 flex flex-col items-center justify-center gap-3 text-center px-6">
                   <Tag className="w-10 h-10 text-amber-400" aria-hidden="true" />
                   <span className="text-xl font-black font-display">New offers coming soon</span>
                   <span className="text-sm text-zinc-400">Ask us on WhatsApp for this week&apos;s deals.</span>
                 </div>
-              )}
-
-              <div className="pt-5 space-y-4 text-left">
-                <div>
-                  <span className="text-xs font-bold text-amber-400">Special offer</span>
-                  <h2 className="text-lg font-black text-white font-display leading-snug mt-0.5">
-                    {CURRENT_OFFER.title || 'Exclusive showroom deals'}
-                  </h2>
-                  {CURRENT_OFFER.subtitle && (
-                    <p className="text-sm text-zinc-400 mt-1">{CURRENT_OFFER.subtitle}</p>
-                  )}
-                </div>
-
-                <a
-                  href={offerHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full py-3 px-4 bg-zinc-800 hover:bg-zinc-700 text-white text-center font-bold text-sm transition-colors rounded-xl font-display border border-zinc-700"
-                >
-                  {CURRENT_OFFER.ctaLabel || 'Ask about this offer'}
-                </a>
               </div>
-            </div>
+            )}
           </div>
 
         </div>
