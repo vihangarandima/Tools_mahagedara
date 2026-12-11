@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product, CartItem } from '../types';
-import { SRI_LANKA_DISTRICTS } from '../data/mockProducts';
+import { calculateDeliveryFeeLKR, estimateCartWeightKg } from '../utils/deliveryFee';
 
 interface CartContextType {
   cart: CartItem[];
@@ -12,6 +12,7 @@ interface CartContextType {
   setSelectedDistrict: (district: string) => void;
   subtotal: number;
   shippingFee: number;
+  estimatedWeightKg: number;
   total: number;
   totalItems: number;
   isCartOpen: boolean;
@@ -76,8 +77,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
-  const districtInfo = SRI_LANKA_DISTRICTS.find(d => d.name === selectedDistrict);
-  const shippingFee = cart.length === 0 ? 0 : (districtInfo ? districtInfo.shippingLKR : 650);
+  const estimatedWeightKg = estimateCartWeightKg(cart);
+  const shippingFee = calculateDeliveryFeeLKR(cart, selectedDistrict);
 
   const total = subtotal + shippingFee;
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -94,6 +95,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSelectedDistrict,
         subtotal,
         shippingFee,
+        estimatedWeightKg,
         total,
         totalItems,
         isCartOpen,

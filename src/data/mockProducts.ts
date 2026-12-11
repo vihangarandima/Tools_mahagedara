@@ -10,6 +10,7 @@ export const STORE_CONTACT = {
   plusCode: 'HX69+2P8, Kalutara',
   address: 'HX69+2P8, No. 971, Galle Road, Katukurunda, Kalutara, Sri Lanka',
   aluthgamaBranch: 'No. 354, Galle Road, Aluthgama',
+  aluthgamaMapsUrl: 'https://maps.google.com/?q=No.+354,+Galle+Road,+Aluthgama,+Sri+Lanka',
   googleMapsUrl: 'https://maps.google.com/?q=Tools+Mahagedara+Kalutara',
   phone: '077 214 0011',
   hotline: '077 214 0011',
@@ -19,8 +20,8 @@ export const STORE_CONTACT = {
   whatsappDisplay: '077 214 0011',
   email: 'sales@toolsmahagedara.lk',
   hours: 'Closed · Opens 9:00 AM',
-  fullHours: 'Monday - Saturday: 9:00 AM - 6:30 PM',
-  openingHours: 'Monday - Saturday: 9:00 AM - 6:30 PM',
+  fullHours: 'Monday - Saturday: 9:00 AM - 6:00 PM',
+  openingHours: 'Monday - Saturday: 9:00 AM - 6:00 PM',
   sundayHours: 'Sunday: Closed',
   bankAccounts: [
     {

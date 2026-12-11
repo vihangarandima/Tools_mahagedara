@@ -16,9 +16,9 @@ export interface OfferBanner {
 }
 
 export const CURRENT_OFFER: OfferBanner = {
-  image: '',
-  title: '',
-  subtitle: '',
-  ctaLabel: 'Ask about this offer',
+  image: '/images/offers/christmas-sale.svg',
+  title: 'Christmas Mega Sale — 10% Off Storewide',
+  subtitle: 'Shop genuine power tools & machinery with Koko 3× installments and island-wide delivery.',
+  ctaLabel: 'Ask about this Christmas offer',
   ctaHref: '',
 };

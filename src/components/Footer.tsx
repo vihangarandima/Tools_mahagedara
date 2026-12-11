@@ -57,17 +57,33 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPaymentPortal }) => {
             <h2 className="text-base font-bold text-white font-display">Visit or call</h2>
 
             <div className="space-y-4">
-              <div>
-                <p className="text-zinc-200">{STORE_CONTACT.address}</p>
-                <a
-                  href={STORE_CONTACT.googleMapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold mt-1"
-                >
-                  <MapPin className="w-4 h-4" />
-                  <span>Get directions</span>
-                </a>
+              <div className="space-y-2.5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-400">Katukurunda (Main)</p>
+                  <p className="text-zinc-200">{STORE_CONTACT.address}</p>
+                  <a
+                    href={STORE_CONTACT.googleMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold mt-0.5 text-xs"
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>Get directions (Katukurunda)</span>
+                  </a>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-400">Aluthgama Branch</p>
+                  <p className="text-zinc-200">{STORE_CONTACT.aluthgamaBranch}, Sri Lanka</p>
+                  <a
+                    href={STORE_CONTACT.aluthgamaMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold mt-0.5 text-xs"
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>Get directions (Aluthgama)</span>
+                  </a>
+                </div>
               </div>
 
               <ul className="space-y-2">

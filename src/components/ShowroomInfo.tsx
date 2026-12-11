@@ -313,12 +313,15 @@ export const ShowroomInfo: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/40 to-transparent" />
                   <div className="absolute bottom-3 left-4 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-950/80 backdrop-blur-md border border-zinc-700 text-[11px] font-mono text-emerald-400">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Open Today: 9:00 AM – 6:30 PM</span>
+                    <span>Open Today: 9:00 AM – 6:00 PM</span>
                   </div>
                 </div>
 
-                <h3 className="text-xl font-black text-white font-display">Visit the Kalutara store</h3>
-                <p className="text-sm text-zinc-300 leading-relaxed">{STORE_CONTACT.address}</p>
+                <h3 className="text-xl font-black text-white font-display">Visit our Katukurunda &amp; Aluthgama stores</h3>
+                <div className="space-y-1.5 text-sm text-zinc-300 leading-relaxed">
+                  <p><span className="font-bold text-amber-400">Katukurunda:</span> {STORE_CONTACT.address}</p>
+                  <p><span className="font-bold text-amber-400">Aluthgama:</span> {STORE_CONTACT.aluthgamaBranch}, Sri Lanka</p>
+                </div>
                 
                 <CheckList items={[
                   'Hands-on tool trial before you buy',
@@ -399,9 +402,14 @@ export const ShowroomInfo: React.FC = () => {
                   Same-day or next-day delivery in Kalutara, Colombo, Gampaha and Galle. Courier delivery to all 25 districts, paid by cash on delivery or bank transfer.
                 </p>
 
-                <div className="p-3 rounded-xl bg-zinc-800/80 border border-zinc-700/60 font-mono text-xs">
-                  <span className="text-zinc-400">Kalutara District Flat Rate: </span>
-                  <span className="font-bold text-amber-400 text-sm">Rs. 450</span>
+                <div className="p-3 rounded-xl bg-zinc-800/80 border border-zinc-700/60 font-mono text-xs space-y-1">
+                  <div>
+                    <span className="text-zinc-400">Kalutara Base (1 kg): </span>
+                    <span className="font-bold text-amber-400 text-sm">Rs. 450</span>
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Colombo / Galle from Rs. 550 · +Rs. 150 per extra kg
+                  </div>
                 </div>
 
                 <CheckList items={[

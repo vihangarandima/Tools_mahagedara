@@ -26,6 +26,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
   const rating = Number(product.rating) || 4.8;
   const hasDiscount = Boolean(product.discountPercentage) && Number(product.discountPercentage) > 0;
   const hasOriginal = product.originalPrice != null && Number(product.originalPrice) > price;
+  const kokoInstallment = Math.ceil(price / 3);
 
   return (
     <div
@@ -134,6 +135,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
             <span className="text-base font-black text-orange-600 font-display whitespace-nowrap">
               <span className="text-[11px] font-bold">Rs.</span> {price.toLocaleString()}
             </span>
+            {price > 0 && (
+              <div className="flex items-center gap-1 mt-1" title="Pay in 3 interest-free installments with Koko">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#5B21B6] text-white font-black text-[9px] tracking-wider leading-none">
+                  KOKO
+                </span>
+                <span className="text-[10px] text-zinc-600 font-medium truncate">
+                  3× Rs. {kokoInstallment.toLocaleString()}
+                </span>
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -180,6 +191,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
             <div className="text-xl font-black text-zinc-950 font-display leading-tight">
               Rs. {price.toLocaleString()}
             </div>
+            {price > 0 && (
+              <div className="flex items-center gap-1.5 pt-1" title="Pay in 3 interest-free installments with Koko">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#5B21B6] to-[#EC4899] text-white font-black text-[10px] tracking-wider leading-none">
+                  <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="2.2" />
+                    <path d="M5.5 4.5v7M5.5 8l4.5-3.5M6.8 8l3.4 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  KOKO
+                </span>
+                <span className="text-[11px] text-zinc-600 font-medium">
+                  3× Rs. {kokoInstallment.toLocaleString()}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1 text-sm shrink-0" aria-label={`Rated ${product.rating || 5} out of 5`}>

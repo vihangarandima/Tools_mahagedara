@@ -16,6 +16,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
     clearCart, 
     subtotal, 
     shippingFee, 
+    estimatedWeightKg,
     total, 
     totalItems,
     selectedDistrict,
@@ -167,7 +168,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
               >
                 {SRI_LANKA_DISTRICTS.map(d => (
                   <option key={d.name} value={d.name}>
-                    {d.name}, Rs. {d.shippingLKR} delivery
+                    {d.name} (from Rs. {d.shippingLKR})
                   </option>
                 ))}
               </select>
@@ -180,9 +181,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
                 <span className="text-zinc-900 font-bold">Rs. {subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-zinc-600">
-                <span>Delivery to {selectedDistrict}</span>
+                <span>Delivery to {selectedDistrict} (~{estimatedWeightKg} kg)</span>
                 <span className="text-zinc-900 font-bold">Rs. {shippingFee.toLocaleString()}</span>
               </div>
+              <p className="text-[11px] text-zinc-500">
+                Rough courier estimate by district + weight (base 1 kg + Rs. 150/extra kg).
+              </p>
               <div className="flex justify-between font-bold text-zinc-950 pt-2 border-t border-zinc-200 font-display">
                 <span>Total</span>
                 <span className="font-black text-lg">

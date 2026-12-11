@@ -1,6 +1,6 @@
-// Kalutara store: Monday - Saturday, 9:00 AM - 6:30 PM (Sri Lanka time)
+// Kalutara & Aluthgama stores: Monday - Saturday, 9:00 AM - 6:00 PM (Sri Lanka time)
 const OPEN_MINUTES = 9 * 60;
-const CLOSE_MINUTES = 18 * 60 + 30;
+const CLOSE_MINUTES = 18 * 60;
 
 export interface StoreStatus {
   isOpen: boolean;
@@ -22,7 +22,7 @@ export const getStoreStatus = (now: Date = new Date()): StoreStatus => {
   const isSunday = weekday === 'Sun';
 
   if (!isSunday && minutes >= OPEN_MINUTES && minutes < CLOSE_MINUTES) {
-    return { isOpen: true, label: 'Open now · Closes 6:30 PM' };
+    return { isOpen: true, label: 'Open now · Closes 6:00 PM' };
   }
 
   const opensToday = !isSunday && minutes < OPEN_MINUTES;

@@ -26,12 +26,12 @@ export const Hero: React.FC<HeroProps> = ({ onExploreCatalog }) => {
   return (
     <section className="relative overflow-hidden bg-[#09090b] pt-6 pb-8 md:pt-12 md:pb-16 lg:pt-16 lg:pb-20 text-white">
 
-      {/* Deep Atmospheric Industrial Machinery & Workshop Background - High Visibility */}
+      {/* Deep Atmospheric Industrial Machinery & Workshop Background - Soft Blur */}
       <div
-        className="absolute inset-0 bg-cover bg-center pointer-events-none opacity-85 transition-opacity duration-700"
+        className="absolute inset-0 bg-cover bg-center pointer-events-none opacity-85 transition-opacity duration-700 scale-105"
         style={{ 
           backgroundImage: `url('/images/hero_store_wall.webp')`,
-          filter: 'contrast(1.15) brightness(0.92)'
+          filter: 'blur(3px) contrast(1.12) brightness(0.88)'
         }}
       />
       {/* Precision architectural dark grid overlay */}
