@@ -1,5 +1,6 @@
 import { CartItem, Product } from '../types';
 import { SRI_LANKA_DISTRICTS } from '../data/mockProducts';
+import { StoreSettings } from './productOverrides';
 
 /**
  * Roughly estimates a product's shipping weight (in kg) from explicit weight
@@ -43,17 +44,27 @@ export function estimateCartWeightKg(cart: CartItem[]): number {
   return Math.round(raw * 10) / 10;
 }
 
-const EXTRA_KG_RATE_LKR = 150;
+export const DEFAULT_FIRST_KG_FEE = 450;
+export const DEFAULT_EXTRA_KG_FEE = 150;
 
 /**
  * Calculates rough courier delivery fee in LKR:
- * Base district rate covers up to 1 kg, plus Rs. 150 per additional kg (rounded up).
+ * Base district rate covers up to 1 kg, plus extraKgFee per additional kg (rounded up).
+ * Admin can adjust the Kalutara 1st-kg base rate (shifting all districts by the same delta)
+ * and the per-extra-kg rate after 1 kg.
  */
-export function calculateDeliveryFeeLKR(cart: CartItem[], districtName: string): number {
+export function calculateDeliveryFeeLKR(
+  cart: CartItem[],
+  districtName: string,
+  settings?: StoreSettings
+): number {
   if (cart.length === 0) return 0;
+  const firstKgFee = settings?.firstKgFee ?? DEFAULT_FIRST_KG_FEE;
+  const extraKgFee = settings?.extraKgFee ?? DEFAULT_EXTRA_KG_FEE;
   const district = SRI_LANKA_DISTRICTS.find(d => d.name === districtName);
-  const baseRate = district ? district.shippingLKR : 650;
+  const districtOffset = district ? district.shippingLKR - DEFAULT_FIRST_KG_FEE : 200;
+  const baseRate = Math.max(0, firstKgFee + districtOffset);
   const totalKg = estimateCartWeightKg(cart);
   const extraKg = Math.max(0, Math.ceil(totalKg) - 1);
-  return baseRate + extraKg * EXTRA_KG_RATE_LKR;
+  return baseRate + extraKg * extraKgFee;
 }

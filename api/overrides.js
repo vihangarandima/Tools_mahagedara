@@ -7,7 +7,7 @@
 import { isAuthenticated, json } from '../server/auth.js';
 import { ChangeError, applyChange, emptyDoc, readOverrides, writeOverrides } from '../server/overridesStore.js';
 
-const MAX_BODY_BYTES = 20_000;
+const MAX_BODY_BYTES = 1_000_000;
 
 const PUBLIC_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=0, must-revalidate',

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { MapPin, Clock, PhoneCall, MessageSquare, Check, ShieldCheck, Truck, Wrench, Eye, X, ZoomIn, Building, Sparkles } from 'lucide-react';
 import { STORE_CONTACT } from '../data/mockProducts';
+import { useERS } from '../context/ERSContext';
+import { DEFAULT_EXTRA_KG_FEE, DEFAULT_FIRST_KG_FEE } from '../utils/deliveryFee';
 
 const openWhatsApp = (text: string) => {
   window.open(`https://wa.me/${STORE_CONTACT.whatsapp.replace('+', '')}?text=${encodeURIComponent(text)}`, '_blank');
@@ -58,6 +60,10 @@ const STORE_GALLERY: StoreImage[] = [
 ];
 
 export const ShowroomInfo: React.FC = () => {
+  const { storeSettings } = useERS();
+  const firstKgFee = storeSettings.firstKgFee ?? DEFAULT_FIRST_KG_FEE;
+  const extraKgFee = storeSettings.extraKgFee ?? DEFAULT_EXTRA_KG_FEE;
+  const colomboFee = Math.max(0, firstKgFee + 100);
   const [selectedImage, setSelectedImage] = useState<StoreImage | null>(null);
 
   return (
@@ -405,10 +411,10 @@ export const ShowroomInfo: React.FC = () => {
                 <div className="p-3 rounded-xl bg-zinc-800/80 border border-zinc-700/60 font-mono text-xs space-y-1">
                   <div>
                     <span className="text-zinc-400">Kalutara Base (1 kg): </span>
-                    <span className="font-bold text-amber-400 text-sm">Rs. 450</span>
+                    <span className="font-bold text-amber-400 text-sm">Rs. {firstKgFee.toLocaleString()}</span>
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    Colombo / Galle from Rs. 550 · +Rs. 150 per extra kg
+                    Colombo / Galle from Rs. {colomboFee.toLocaleString()} · +Rs. {extraKgFee.toLocaleString()} per extra kg
                   </div>
                 </div>
 

@@ -1,6 +1,8 @@
 import React from 'react';
 import { X, Trash2, Plus, Minus, ArrowRight, CreditCard } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useERS } from '../context/ERSContext';
+import { DEFAULT_EXTRA_KG_FEE, DEFAULT_FIRST_KG_FEE } from '../utils/deliveryFee';
 import { SRI_LANKA_DISTRICTS } from '../data/mockProducts';
 
 interface CartDrawerProps {
@@ -27,6 +29,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
 
   if (!isCartOpen) return null;
 
+  const { storeSettings } = useERS();
+  const firstKgFee = storeSettings.firstKgFee ?? DEFAULT_FIRST_KG_FEE;
+  const extraKgFee = storeSettings.extraKgFee ?? DEFAULT_EXTRA_KG_FEE;
   const currentDistrict = SRI_LANKA_DISTRICTS.find(d => d.name === selectedDistrict);
 
   return (
@@ -166,11 +171,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
                 onChange={e => setSelectedDistrict(e.target.value)}
                 className="w-full bg-white border border-zinc-300 rounded-lg px-2.5 py-2 text-sm text-zinc-900 focus:outline-none focus:border-amber-500"
               >
-                {SRI_LANKA_DISTRICTS.map(d => (
-                  <option key={d.name} value={d.name}>
-                    {d.name} (from Rs. {d.shippingLKR})
-                  </option>
-                ))}
+                {SRI_LANKA_DISTRICTS.map(d => {
+                  const rate = Math.max(0, firstKgFee + (d.shippingLKR - DEFAULT_FIRST_KG_FEE));
+                  return (
+                    <option key={d.name} value={d.name}>
+                      {d.name} (from Rs. {rate})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -185,7 +193,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onOpenCheckout, onOpenPa
                 <span className="text-zinc-900 font-bold">Rs. {shippingFee.toLocaleString()}</span>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Rough courier estimate by district + weight (base 1 kg + Rs. 150/extra kg).
+                Rough courier estimate by district + weight (base 1 kg + Rs. {extraKgFee}/extra kg).
               </p>
               <div className="flex justify-between font-bold text-zinc-950 pt-2 border-t border-zinc-200 font-display">
                 <span>Total</span>

@@ -1,4 +1,4 @@
-import { OverridesDoc, ProductOverride } from '../utils/productOverrides';
+import { OverridesDoc, ProductOverride, StoreSettings } from '../utils/productOverrides';
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -33,9 +33,17 @@ const jsonRequest = (method: string, payload: unknown): RequestInit => ({
   body: JSON.stringify(payload)
 });
 
+export type BulkItem =
+  | { sku: string; fields: ProductOverride }
+  | { sku: string; deleted: true }
+  | { sku: string; restore: true };
+
 export type ProductChange =
   | { op: 'set'; sku: string; fields: ProductOverride; custom?: boolean }
-  | { op: 'delete' | 'restore' | 'reset'; sku: string };
+  | { op: 'delete' | 'restore' | 'reset'; sku: string }
+  | { op: 'bulkSet'; items: BulkItem[] }
+  | { op: 'bulkReset'; skus: string[] }
+  | { op: 'setSettings'; settings: Partial<StoreSettings> };
 
 export const adminApi = {
   session: () => call<{ configured: boolean; authenticated: boolean }>('/api/admin'),

@@ -11,9 +11,12 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onExploreCatalog }) => {
-  const { products } = useERS();
-  const offerHref = CURRENT_OFFER.ctaHref ||
-    `https://wa.me/${STORE_CONTACT.whatsapp.replace('+', '')}?text=${encodeURIComponent(`Hello Tools Mahagedara, I'd like to know more about your offer${CURRENT_OFFER.title ? `: ${CURRENT_OFFER.title}` : ''}.`)}`;
+  const { products, storeSettings } = useERS();
+  const offerHidden = Boolean(storeSettings.offerHidden);
+  const offerImage = offerHidden ? '' : (storeSettings.offerImage || CURRENT_OFFER.image);
+  const offerTitle = storeSettings.offerTitle || CURRENT_OFFER.title;
+  const offerHref = storeSettings.offerHref || CURRENT_OFFER.ctaHref ||
+    `https://wa.me/${STORE_CONTACT.whatsapp.replace('+', '')}?text=${encodeURIComponent(`Hello Tools Mahagedara, I'd like to know more about your offer${offerTitle ? `: ${offerTitle}` : ''}.`)}`;
 
   const scrollToCatalog = () => {
     if (onExploreCatalog) {
@@ -95,21 +98,21 @@ export const Hero: React.FC<HeroProps> = ({ onExploreCatalog }) => {
             </div>
           </div>
 
-          {/* Right: current offer banner (set in src/data/offer.ts) */}
+          {/* Right: current offer banner (editable in /admin or src/data/offer.ts) */}
           <div className="hidden md:block lg:col-span-5">
-            {CURRENT_OFFER.image ? (
+            {offerImage ? (
               <a
                 href={offerHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={CURRENT_OFFER.title || 'View current offer'}
+                aria-label={offerTitle || 'View current offer'}
                 className="block relative aspect-[4/3] w-full rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-2xl shadow-black/60 group"
               >
                 <img
                   fetchPriority="high"
                   decoding="async"
-                  src={CURRENT_OFFER.image}
-                  alt={CURRENT_OFFER.title || 'Current offer'}
+                  src={offerImage}
+                  alt={offerTitle || 'Current offer'}
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                 />
               </a>

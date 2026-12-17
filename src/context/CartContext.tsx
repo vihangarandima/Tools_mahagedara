@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product, CartItem } from '../types';
 import { calculateDeliveryFeeLKR, estimateCartWeightKg } from '../utils/deliveryFee';
+import { useERS } from './ERSContext';
 
 interface CartContextType {
   cart: CartItem[];
@@ -75,10 +76,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => setCart([]);
 
+  const { storeSettings } = useERS();
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
   const estimatedWeightKg = estimateCartWeightKg(cart);
-  const shippingFee = calculateDeliveryFeeLKR(cart, selectedDistrict);
+  const shippingFee = calculateDeliveryFeeLKR(cart, selectedDistrict, storeSettings);
 
   const total = subtotal + shippingFee;
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);

@@ -20,7 +20,7 @@ const CATEGORY_PATTERN = /^[a-z0-9-]{1,40}$/;
 const MAX_SKU_LENGTH = 120;
 
 export function emptyDoc() {
-  return { version: 1, updatedAt: null, products: {} };
+  return { version: 1, updatedAt: null, products: {}, settings: {} };
 }
 
 export function skuKey(sku) {
@@ -33,7 +33,8 @@ function useBlob() {
 
 function normaliseDoc(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.products !== 'object' || raw.products === null) return emptyDoc();
-  return { version: 1, updatedAt: raw.updatedAt || null, products: raw.products };
+  const settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+  return { version: 1, updatedAt: raw.updatedAt || null, products: raw.products, settings };
 }
 
 /** `fresh` skips the CDN cache; the admin panel needs it, shoppers do not. */
@@ -89,10 +90,39 @@ function cleanNumber(value, { integer = false } = {}) {
   return integer ? Math.round(num) : Math.round(num * 100) / 100;
 }
 
-function cleanImage(value) {
-  const url = cleanText(value, 600);
+function cleanImage(value, { allowDataUrl = false } = {}) {
+  const maxLen = allowDataUrl ? 450_000 : 600;
+  const url = cleanText(value, maxLen);
   if (!url) return undefined;
+  if (allowDataUrl && /^data:image\/(webp|png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(url)) return url;
   return /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//')) ? url : undefined;
+}
+
+function cleanSettings(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+
+  if ('firstKgFee' in src) {
+    const v = cleanNumber(src.firstKgFee, { integer: true });
+    if (v !== undefined) out.firstKgFee = v;
+  }
+  if ('extraKgFee' in src) {
+    const v = cleanNumber(src.extraKgFee, { integer: true });
+    if (v !== undefined) out.extraKgFee = v;
+  }
+  if ('storeDiscountPct' in src) {
+    const v = cleanNumber(src.storeDiscountPct);
+    if (v !== undefined && v <= 90) out.storeDiscountPct = v;
+  }
+  const offerImage = cleanImage(src.offerImage, { allowDataUrl: true });
+  if (offerImage) out.offerImage = offerImage;
+  const offerTitle = cleanText(src.offerTitle, 140);
+  if (offerTitle) out.offerTitle = offerTitle;
+  const offerHref = cleanImage(src.offerHref);
+  if (offerHref) out.offerHref = offerHref;
+  if (src.offerHidden === true) out.offerHidden = true;
+
+  return out;
 }
 
 function cleanFields(fields) {
@@ -113,6 +143,14 @@ function cleanFields(fields) {
     const price = cleanNumber(src.price);
     if (price !== undefined) out.price = price;
   }
+  if ('originalPrice' in src) {
+    const orig = cleanNumber(src.originalPrice);
+    if (orig !== undefined) out.originalPrice = orig;
+  }
+  if ('discountPercentage' in src) {
+    const pct = cleanNumber(src.discountPercentage);
+    if (pct !== undefined && pct <= 95) out.discountPercentage = pct;
+  }
   if ('stockQuantity' in src) {
     const stock = cleanNumber(src.stockQuantity, { integer: true });
     if (stock !== undefined) out.stockQuantity = stock;
@@ -132,6 +170,59 @@ export class ChangeError extends Error {}
  */
 export function applyChange(doc, change) {
   const op = change && change.op;
+
+  if (op === 'setSettings') {
+    const nextSettings = { ...(doc.settings || {}), ...cleanSettings(change.settings) };
+    // Allow explicitly clearing offer fields or resetting keys passed as null/empty string
+    const raw = change.settings && typeof change.settings === 'object' ? change.settings : {};
+    for (const k of ['offerImage', 'offerTitle', 'offerHref', 'offerHidden', 'firstKgFee', 'extraKgFee', 'storeDiscountPct']) {
+      if (k in raw && (raw[k] === null || raw[k] === '' || raw[k] === false)) {
+        delete nextSettings[k];
+      }
+    }
+    return { ...doc, settings: nextSettings };
+  }
+
+  if (op === 'bulkSet') {
+    const items = Array.isArray(change.items) ? change.items : [];
+    if (items.length === 0) throw new ChangeError('No items selected.');
+    const products = { ...doc.products };
+    for (const item of items) {
+      const key = skuKey(item && item.sku);
+      if (!key || key.length > MAX_SKU_LENGTH) continue;
+      const existing = products[key];
+      if (item.deleted === true) {
+        if (existing && existing.custom) delete products[key];
+        else products[key] = { ...(existing || {}), deleted: true };
+        continue;
+      }
+      if (item.restore === true) {
+        if (existing) {
+          const { deleted, ...rest } = existing;
+          if (Object.keys(rest).length === 0) delete products[key];
+          else products[key] = rest;
+        }
+        continue;
+      }
+      const fields = cleanFields(item.fields);
+      const merged = { ...(existing || {}), ...fields };
+      if (Object.keys(merged).length === 0) delete products[key];
+      else products[key] = merged;
+    }
+    return { ...doc, products };
+  }
+
+  if (op === 'bulkReset') {
+    const skus = Array.isArray(change.skus) ? change.skus : [];
+    if (skus.length === 0) throw new ChangeError('No items selected.');
+    const products = { ...doc.products };
+    for (const sku of skus) {
+      const key = skuKey(sku);
+      if (products[key] && !products[key].custom) delete products[key];
+    }
+    return { ...doc, products };
+  }
+
   const key = skuKey(change && change.sku);
   if (!key || key.length > MAX_SKU_LENGTH) throw new ChangeError('Missing or invalid product code (SKU).');
 

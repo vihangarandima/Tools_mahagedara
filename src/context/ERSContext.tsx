@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { Product, ERSSyncConfig, ERSSyncLog, CartItem } from '../types';
 import { INITIAL_PRODUCTS } from '../data/mockProducts';
 import { mapErpItemToProduct } from '../utils/erpProductMapper';
-import { EMPTY_OVERRIDES, OverridesDoc, applyOverrides, fetchPublicOverrides, skuKey } from '../utils/productOverrides';
+import { EMPTY_OVERRIDES, OverridesDoc, StoreSettings, applyOverrides, fetchPublicOverrides, skuKey } from '../utils/productOverrides';
 
 export interface StockCheckResult {
   valid: boolean;
@@ -12,6 +12,7 @@ export interface StockCheckResult {
 
 interface ERSContextType {
   products: Product[];
+  storeSettings: StoreSettings;
   config: ERSSyncConfig;
   logs: ERSSyncLog[];
   customImages: Record<string, string>;
@@ -123,8 +124,26 @@ export const ERSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.removeEventListener('focus', load);
   }, []);
 
-  // What shoppers see: the ERP catalog with the admin panel's edits laid over it
-  const visibleProducts = useMemo(() => applyOverrides(products, overrides), [products, overrides]);
+  const storeSettings = useMemo(() => overrides.settings || {}, [overrides]);
+
+  // What shoppers see: the ERP catalog with storewide discount + admin edits laid over it
+  const visibleProducts = useMemo(() => {
+    const pct = storeSettings.storeDiscountPct;
+    const adjusted = pct === undefined
+      ? products
+      : products.map(p => {
+          const baseOrig = Number(p.originalPrice) || p.price;
+          if (baseOrig <= 0) return p;
+          const discounted = Math.round(baseOrig * (1 - pct / 100));
+          return {
+            ...p,
+            originalPrice: baseOrig,
+            price: discounted,
+            discountPercentage: pct > 0 ? pct : 0
+          };
+        });
+    return applyOverrides(adjusted, overrides);
+  }, [products, overrides, storeSettings.storeDiscountPct]);
 
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
@@ -572,6 +591,7 @@ export const ERSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <ERSContext.Provider
       value={{
         products: visibleProducts,
+        storeSettings,
         config,
         logs,
         customImages,

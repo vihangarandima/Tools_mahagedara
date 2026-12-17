@@ -10,6 +10,8 @@ export interface ProductOverride {
   sku?: string; // original SKU, kept for admin-added products
   name?: string;
   price?: number;
+  originalPrice?: number;
+  discountPercentage?: number;
   stockQuantity?: number;
   category?: string;
   brand?: string;
@@ -19,24 +21,37 @@ export interface ProductOverride {
   custom?: boolean; // added in the admin panel, not present in the ERP
 }
 
+export interface StoreSettings {
+  firstKgFee?: number;
+  extraKgFee?: number;
+  storeDiscountPct?: number;
+  offerImage?: string;
+  offerTitle?: string;
+  offerHref?: string;
+  offerHidden?: boolean;
+}
+
 export interface OverridesDoc {
   version: number;
   updatedAt: string | null;
   products: Record<string, ProductOverride>;
+  settings?: StoreSettings;
 }
 
-export const EMPTY_OVERRIDES: OverridesDoc = { version: 1, updatedAt: null, products: {} };
+export const EMPTY_OVERRIDES: OverridesDoc = { version: 1, updatedAt: null, products: {}, settings: {} };
 
-/** Fields the admin can edit. */
+/** Fields the admin can edit in the single-product form. */
 export const EDITABLE_FIELDS = ['name', 'price', 'stockQuantity', 'category', 'brand', 'image', 'description'] as const;
 export type EditableField = (typeof EDITABLE_FIELDS)[number];
+
+const ALL_OVERRIDE_FIELDS = [...EDITABLE_FIELDS, 'originalPrice', 'discountPercentage'] as const;
 
 export function skuKey(sku: string): string {
   return String(sku ?? '').trim().toUpperCase();
 }
 
 export function isEdited(override: ProductOverride | undefined): boolean {
-  return Boolean(override) && !override.custom && EDITABLE_FIELDS.some(field => override[field] !== undefined);
+  return Boolean(override) && !override.custom && ALL_OVERRIDE_FIELDS.some(field => override[field] !== undefined);
 }
 
 export function applyOverrideToProduct(base: Product, override: ProductOverride): Product {
@@ -58,8 +73,8 @@ export function applyOverrideToProduct(base: Product, override: ProductOverride)
   };
 
   if (override.price !== undefined) {
-    merged.originalPrice = price;
-    merged.discountPercentage = 0;
+    merged.originalPrice = override.originalPrice ?? price;
+    merged.discountPercentage = override.discountPercentage ?? 0;
   }
 
   if (override.stockQuantity !== undefined && isErpProduct) {
