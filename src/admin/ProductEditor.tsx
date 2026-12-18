@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, RotateCcw, X } from 'lucide-react';
+import { Loader2, Lock, RotateCcw, X } from 'lucide-react';
 import { Product } from '../types';
 import { CATEGORIES } from '../data/mockProducts';
 import { EDITABLE_FIELDS, EditableField, ProductOverride } from '../utils/productOverrides';
@@ -71,8 +71,25 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
   const isCustom = isNew || Boolean(target.override?.custom);
   const initial = useMemo(() => (target ? toForm(target.product) : EMPTY_FORM), [target]);
 
+  // Locked ERP MRP (for ERP products, never editable)
+  const erpMrp = !isCustom && target?.base
+    ? (Number(target.base.originalPrice) || target.base.price)
+    : 0;
+
+  const initialDiscountPct = target
+    ? (target.override?.discountPercentage ?? target.product.discountPercentage ?? 10)
+    : 10;
+
   const [values, setValues] = useState<FormValues>(initial);
   const [sku, setSku] = useState('');
+  const [discountMode, setDiscountMode] = useState<'rate' | 'amount'>('rate');
+  const [discountRate, setDiscountRate] = useState<string>(String(initialDiscountPct));
+  const [discountAmount, setDiscountAmount] = useState<string>(() => {
+    if (!isCustom && erpMrp > 0 && target) {
+      return String(Math.max(0, Math.round(erpMrp - target.product.price)));
+    }
+    return '0';
+  });
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -96,19 +113,56 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
     ? CATEGORY_OPTIONS
     : [...CATEGORY_OPTIONS, { id: values.category, name: values.category }];
 
-  const hasSavedEdits = !isCustom && EDITABLE_FIELDS.some(f => target?.override?.[f] !== undefined);
+  const hasSavedEdits = !isCustom && (
+    EDITABLE_FIELDS.some(f => target?.override?.[f] !== undefined) ||
+    target?.override?.discountPercentage !== undefined ||
+    target?.override?.originalPrice !== undefined
+  );
   const imagePreview = values.image.trim();
+
+  // Compute live price after discount for ERP products
+  const parsedRate = Math.min(95, Math.max(0, Number(discountRate) || 0));
+  const parsedAmount = Math.min(erpMrp, Math.max(0, Number(discountAmount) || 0));
+  const finalErpPrice = !isCustom && erpMrp > 0
+    ? (discountMode === 'rate'
+        ? Math.round(erpMrp * (1 - parsedRate / 100))
+        : Math.max(0, Math.round(erpMrp - parsedAmount)))
+    : Number(values.price) || 0;
+  const effectiveDiscountPct = !isCustom && erpMrp > 0
+    ? (discountMode === 'rate'
+        ? Math.round(parsedRate * 100) / 100
+        : Math.round(((erpMrp - finalErpPrice) / erpMrp) * 100))
+    : 0;
+  const effectiveDiscountAmt = !isCustom && erpMrp > 0 ? Math.max(0, Math.round(erpMrp - finalErpPrice)) : 0;
+
+  const handleRateChange = (raw: string) => {
+    setDiscountRate(raw);
+    const r = Math.min(95, Math.max(0, Number(raw) || 0));
+    if (erpMrp > 0) {
+      setDiscountAmount(String(Math.round(erpMrp * (r / 100))));
+    }
+    setProblem(null);
+  };
+
+  const handleAmountChange = (raw: string) => {
+    setDiscountAmount(raw);
+    const amt = Math.min(erpMrp, Math.max(0, Number(raw) || 0));
+    if (erpMrp > 0) {
+      setDiscountRate(String(Math.round((amt / erpMrp) * 1000) / 10));
+    }
+    setProblem(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const name = values.name.trim();
-    const price = Number(values.price);
+    const price = !isCustom && erpMrp > 0 ? finalErpPrice : Number(values.price);
     const stock = Number(values.stockQuantity);
     const image = values.image.trim();
 
     if (!name) return setProblem('Please enter a product name.');
-    if (values.price.trim() === '' || !Number.isFinite(price) || price < 0) return setProblem('Please enter a valid price.');
+    if (isCustom && (values.price.trim() === '' || !Number.isFinite(price) || price < 0)) return setProblem('Please enter a valid price.');
     if (values.stockQuantity.trim() === '' || !Number.isFinite(stock) || stock < 0) return setProblem('Please enter a valid stock quantity.');
     if (image && !isValidImage(image)) return setProblem('The image link must start with https:// (or / for a file on this site).');
 
@@ -128,6 +182,7 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
     // Existing product: only store what differs from the ERP, so untouched fields keep following it
     const fields: ProductOverride = {};
     for (const field of EDITABLE_FIELDS) {
+      if (field === 'price' && !isCustom && erpMrp > 0) continue; // handled below with discount
       const saved = target.override?.[field];
       if (values[field] === initial[field]) {
         if (saved !== undefined) (fields as any)[field] = saved;
@@ -137,6 +192,14 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
       if (value === '') continue; // cleared: fall back to the default
       if (!isCustom && target.base && value === target.base[field]) continue; // back to the ERP value
       (fields as any)[field] = value;
+    }
+
+    if (!isCustom && erpMrp > 0) {
+      if (finalErpPrice !== target.base?.price || effectiveDiscountPct !== (target.base?.discountPercentage ?? 10)) {
+        fields.price = finalErpPrice;
+        fields.originalPrice = erpMrp;
+        fields.discountPercentage = effectiveDiscountPct;
+      }
     }
     onSave(target.product.sku, fields, false);
   };
@@ -170,20 +233,117 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
             <input id="f-name" value={values.name} onChange={set('name')} className={inputClass} maxLength={200} autoFocus={isNew} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="f-price" className={labelClass}>Price (Rs.)</label>
-              <input id="f-price" type="number" inputMode="decimal" min="0" step="any" value={values.price} onChange={set('price')} className={inputClass} />
+          {!isCustom && erpMrp > 0 ? (
+            <div className="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-4 space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="f-mrp" className={labelClass}>
+                    <span className="inline-flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-zinc-400" />
+                      ERP MRP (Read-only)
+                    </span>
+                  </label>
+                  <input
+                    id="f-mrp"
+                    type="text"
+                    readOnly
+                    disabled
+                    value={`Rs. ${erpMrp.toLocaleString()}`}
+                    className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-sm text-zinc-400 font-semibold cursor-not-allowed"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="f-stock" className={labelClass}>Stock quantity</label>
+                  <input id="f-stock" type="number" inputMode="numeric" min="0" step="1" value={values.stockQuantity} onChange={set('stockQuantity')} className={inputClass} />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-zinc-300">Discount (Default 10%)</span>
+                  <div className="inline-flex rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setDiscountMode('rate')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${discountMode === 'rate' ? 'bg-amber-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}`}
+                    >
+                      Rate (%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscountMode('amount')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${discountMode === 'amount' ? 'bg-amber-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}`}
+                    >
+                      Amount (Rs.)
+                    </button>
+                  </div>
+                </div>
+
+                {discountMode === 'rate' ? (
+                  <div>
+                    <input
+                      id="f-disc-rate"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="95"
+                      step="0.5"
+                      value={discountRate}
+                      onChange={e => handleRateChange(e.target.value)}
+                      aria-label="Discount rate percentage"
+                      className={inputClass}
+                      placeholder="10"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      id="f-disc-amount"
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      max={erpMrp}
+                      step="1"
+                      value={discountAmount}
+                      onChange={e => handleAmountChange(e.target.value)}
+                      aria-label="Discount amount in Rs."
+                      className={inputClass}
+                      placeholder="0"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+                <div>
+                  <p className="text-xs text-zinc-400">Price after discount</p>
+                  <p className="text-[11px] text-zinc-500">
+                    {effectiveDiscountAmt > 0
+                      ? `Saving Rs. ${effectiveDiscountAmt.toLocaleString()} (${effectiveDiscountPct}% off)`
+                      : 'No discount applied'}
+                  </p>
+                </div>
+                <p className="text-xl font-black text-amber-400 tabular-nums">
+                  Rs. {finalErpPrice.toLocaleString()}
+                </p>
+              </div>
             </div>
-            <div>
-              <label htmlFor="f-stock" className={labelClass}>Stock quantity</label>
-              <input id="f-stock" type="number" inputMode="numeric" min="0" step="1" value={values.stockQuantity} onChange={set('stockQuantity')} className={inputClass} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="f-price" className={labelClass}>Price (Rs.)</label>
+                <input id="f-price" type="number" inputMode="decimal" min="0" step="any" value={values.price} onChange={set('price')} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="f-stock" className={labelClass}>Stock quantity</label>
+                <input id="f-stock" type="number" inputMode="numeric" min="0" step="1" value={values.stockQuantity} onChange={set('stockQuantity')} className={inputClass} />
+              </div>
             </div>
-          </div>
+          )}
 
           {!isCustom && (
             <p className="text-xs text-zinc-400 leading-relaxed -mt-1">
-              Price and stock normally update by themselves from the ERP system. If you change one here, your value stays until you reset it.
+              MRP and stock come from the ERP system. Discount and stock edits stay until you reset them.
             </p>
           )}
 

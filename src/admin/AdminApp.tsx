@@ -633,7 +633,12 @@ const Dashboard: React.FC<{ onSessionExpired: () => void; onLogout: () => void }
                         </div>
 
                         <div className="flex items-baseline gap-3 md:contents">
-                          <p className="text-sm font-semibold text-zinc-100 md:text-right tabular-nums">{price(p.price)}</p>
+                          <div className="md:text-right tabular-nums">
+                            {p.originalPrice && p.originalPrice > p.price && (
+                              <p className="text-[11px] text-zinc-500 line-through">MRP {price(p.originalPrice)}</p>
+                            )}
+                            <p className="text-sm font-semibold text-zinc-100">{price(p.price)}</p>
+                          </div>
                           <p className={`text-sm md:text-right tabular-nums ${p.inStock ? 'text-zinc-300' : 'text-zinc-500'}`}>
                             {p.inStock ? p.stockQuantity.toLocaleString() : 'Out'}
                             <span className="md:hidden text-zinc-500">{p.inStock ? ' in stock' : ' of stock'}</span>
