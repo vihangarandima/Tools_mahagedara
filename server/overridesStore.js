@@ -135,7 +135,7 @@ function cleanFields(fields) {
   if (brand) out.brand = brand;
   const description = cleanText(src.description, 2000);
   if (description) out.description = description;
-  const image = cleanImage(src.image);
+  const image = cleanImage(src.image, { allowDataUrl: true });
   if (image) out.image = image;
   if (typeof src.category === 'string' && CATEGORY_PATTERN.test(src.category)) out.category = src.category;
 

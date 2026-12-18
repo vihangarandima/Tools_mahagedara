@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Lock, RotateCcw, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Lock, RotateCcw, Upload, X } from 'lucide-react';
 import { Product } from '../types';
 import { CATEGORIES } from '../data/mockProducts';
 import { EDITABLE_FIELDS, EditableField, ProductOverride } from '../utils/productOverrides';
@@ -53,7 +53,30 @@ function toForm(product: Product): FormValues {
 }
 
 function isValidImage(url: string): boolean {
-  return /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'));
+  return (
+    /^https?:\/\//i.test(url) ||
+    (url.startsWith('/') && !url.startsWith('//')) ||
+    /^data:image\/(webp|png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(url)
+  );
+}
+
+async function compressProductImageToWebP(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const maxDim = 600;
+  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas not supported.');
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+
+  const dataUrl = canvas.toDataURL('image/webp', 0.82);
+  return dataUrl.length > 200_000 ? canvas.toDataURL('image/webp', 0.65) : dataUrl;
 }
 
 function parseField(field: EditableField, raw: string): string | number {
@@ -80,6 +103,7 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
     ? (target.override?.discountPercentage ?? target.product.discountPercentage ?? 10)
     : 10;
 
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [values, setValues] = useState<FormValues>(initial);
   const [sku, setSku] = useState('');
   const [discountMode, setDiscountMode] = useState<'rate' | 'amount'>('rate');
@@ -361,14 +385,62 @@ export const ProductEditor: React.FC<Props> = ({ target, saving, error, isSkuTak
           </div>
 
           <div>
-            <label htmlFor="f-image" className={labelClass}>Image link</label>
+            <label htmlFor="f-image" className={labelClass}>Product image</label>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async e => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setProblem(null);
+                try {
+                  const webp = await compressProductImageToWebP(file);
+                  setValues(prev => ({ ...prev, image: webp }));
+                } catch {
+                  setProblem('Could not read that image. Try a JPG, PNG, or WebP file.');
+                } finally {
+                  e.target.value = '';
+                }
+              }}
+            />
             <div className="flex gap-3 items-start">
               <div className="w-16 h-16 shrink-0 rounded-xl bg-white border border-zinc-700 overflow-hidden flex items-center justify-center">
                 {imagePreview && isValidImage(imagePreview) && (
                   <img key={imagePreview} src={imagePreview} alt="" className="w-full h-full object-contain" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />
                 )}
               </div>
-              <input id="f-image" value={values.image} onChange={set('image')} className={inputClass} placeholder="https://..." maxLength={600} />
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-amber-400" />
+                    Upload image
+                  </button>
+                  {values.image.startsWith('data:') && (
+                    <button
+                      type="button"
+                      onClick={() => setValues(prev => ({ ...prev, image: initial.image }))}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                    >
+                      Revert image
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="f-image"
+                  value={values.image.startsWith('data:') ? '(Uploaded image ready to save)' : values.image}
+                  onChange={set('image')}
+                  readOnly={values.image.startsWith('data:')}
+                  className={inputClass}
+                  placeholder="Or paste image link (https://...)"
+                  maxLength={600}
+                />
+              </div>
             </div>
           </div>
 
